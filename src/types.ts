@@ -6,6 +6,8 @@ export interface JwtUser {
   password: string;
   fecNacimiento: string | null;
   activo: boolean;
+  aceptoTermino: boolean;
+  aceptoPrivacidad: boolean;
   email: string | null;
   nombre: string | null;
   apellido: string | null;

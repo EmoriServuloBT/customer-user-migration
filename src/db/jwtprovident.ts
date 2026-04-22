@@ -13,6 +13,8 @@ const mockUsers: JwtUser[] = [
     password: '$2a$10$htdkrU93LgVI99ckd0cHbuia/D9DJlZbWQFDW/XxCKwcCzD58.JES',
     fecNacimiento: '1990-01-01',
     activo: true,
+    aceptoTermino: true,
+    aceptoPrivacidad: true,
     email: 'test@example.com',
     nombre: 'Juan',
     apellido: 'Pérez',
@@ -58,6 +60,8 @@ export async function findUser(username: string): Promise<JwtUser | null> {
         password,
         fec_nacimiento       AS fecNacimiento,
         activo,
+        acepto_termino       AS aceptoTermino,
+        acepto_privacidad    AS aceptoPrivacidad,
         email,
         nombre,
         apellido
