@@ -19,13 +19,6 @@ export interface AccountFindData {
 
 export interface CustomerProfileData {
   customerId: string | null;
-  firstname: string;
-  lastname: string;
-  rfc: string | null;
-  cellphone: string | null;
-  email: string | null;
-  address: string | null;
-  customerStatus: string | null;
 }
 
 export interface CognitoAttributes extends Record<string, string> {
@@ -35,5 +28,6 @@ export interface CognitoAttributes extends Record<string, string> {
   'custom:birth_date': string;
   'custom:terms_accepted': string;
   'custom:privacy_accepted': string;
+  'custom:active': string;
   email_verified: string;
 }

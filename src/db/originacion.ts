@@ -37,19 +37,8 @@ export async function findCustomerProfile(
     .input('agreementNumber', sql.NVarChar(50), agreementNumber)
     .query<CustomerProfileData>(`
       SELECT TOP 1
-        CAST(EC.Cliente AS NVARCHAR(64))                              AS customerId,
-        DKYC.NombreKYC                                                AS firstname,
-        DKYC.ApellidoPaternoKYC + ' ' + DKYC.ApellidoMaternoKYC      AS lastname,
-        EC.RFCCliente                                                 AS rfc,
-        ECIS.Celular                                                  AS cellphone,
-        ECIS.Correo                                                   AS email,
-        NULL                                                          AS customerStatus,
-        EC.DomicilioCliente                                           AS address
+        CAST(EC.Cliente AS NVARCHAR(64)) AS customerId
       FROM ExpedienteCliente EC WITH(NOLOCK)
-      INNER JOIN DetalleKYC DKYC WITH(NOLOCK)
-        ON DKYC.IdExpedienteCliente = EC.IdExpedienteCliente
-      INNER JOIN ExpedienteCIS ECIS WITH(NOLOCK)
-        ON EC.IdExpedienteCliente = ECIS.IdExpedienteCliente
       WHERE EC.numeroContrato = @agreementNumber
       ORDER BY
         CASE WHEN EC.Cliente > 0 THEN 0 ELSE 1 END,
