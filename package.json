@@ -14,9 +14,16 @@
     "format": "prettier --write \"src/**/*.ts\"",
     "package": "npm run build && cd dist && zip -r ../function.zip ."
   },
-  "keywords": ["lambda", "cognito", "migration", "mssql", "typescript"],
+  "keywords": [
+    "lambda",
+    "cognito",
+    "migration",
+    "mssql",
+    "typescript"
+  ],
   "license": "ISC",
   "dependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.1035.0",
     "@aws-sdk/client-secrets-manager": "^3.600.0",
     "bcryptjs": "^2.4.3",
     "dotenv": "^17.4.1",

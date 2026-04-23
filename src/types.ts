@@ -20,7 +20,14 @@ export interface AccountFindData {
 }
 
 export interface CustomerProfileData {
-  customerId: string | null;
+  customerId:     string | null;
+  firstName:      string | null;
+  lastName:       string | null;
+  rfc:            string | null;
+  cellphone:      string | null;
+  email:          string | null;
+  address:        string | null;
+  customerStatus: string | null;
 }
 
 export interface CognitoAttributes extends Record<string, string> {

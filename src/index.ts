@@ -2,16 +2,19 @@ if (process.env.NODE_ENV !== 'production') {
   require('dotenv').config();
 }
 
-import type { UserMigrationTriggerEvent } from 'aws-lambda';
+import type { UserMigrationTriggerEvent, PostAuthenticationTriggerEvent } from 'aws-lambda';
 
 import { loadEnvFromSecrets } from './utils/secrets';
 import { handleUserMigrationAuthentication } from './triggers/userMigrationAuthentication';
+import { handlePostAuthenticationAuthentication } from './triggers/postAuthenticationAuthentication';
+
+type CognitoTriggerEvent = UserMigrationTriggerEvent | PostAuthenticationTriggerEvent;
 
 const initPromise = loadEnvFromSecrets();
 
 export const handler = async (
-  event: UserMigrationTriggerEvent,
-): Promise<UserMigrationTriggerEvent> => {
+  event: CognitoTriggerEvent,
+): Promise<CognitoTriggerEvent> => {
   await initPromise;
 
   const { triggerSource, userName } = event;
@@ -20,11 +23,12 @@ export const handler = async (
 
   switch (triggerSource) {
     case 'UserMigration_Authentication':
-      return handleUserMigrationAuthentication(event);
+      return handleUserMigrationAuthentication(event as UserMigrationTriggerEvent);
+
+    case 'PostAuthentication_Authentication':
+      return handlePostAuthenticationAuthentication(event as PostAuthenticationTriggerEvent);
 
     // Add new triggers here — one case per triggerSource
-    // case 'UserMigration_ForgotPassword':
-    //   return handleUserMigrationForgotPassword(event);
 
     default:
       throw new Error('TriggerNotSupported');

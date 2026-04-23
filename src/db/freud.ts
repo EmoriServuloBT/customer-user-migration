@@ -37,10 +37,19 @@ export async function findCustomerProfile(
     .input('identifier', sql.NVarChar(50), identifier)
     .query<CustomerProfileData>(`
       SELECT TOP 1
-        C.Customer_Id AS customerId
+        C.Customer_Id                        AS customerId,
+        ISNULL(LTRIM(RTRIM(C.Forename)), '') AS firstName,
+        ISNULL(LTRIM(RTRIM(C.Surname)), '')  AS lastName,
+        C.PIN                                AS rfc,
+        C.Mobile_Tel_Num                     AS cellphone,
+        C.Email_Address                      AS email,
+        C.Customer_Status_Code               AS customerStatus,
+        CA.Full_Address                      AS address
       FROM NFS_DBO.Customer_Table C WITH(NOLOCK)
       LEFT JOIN NFS_DBO.Agreement_Table A WITH(NOLOCK)
         ON A.Customer_Id = C.Customer_Id AND A.Agreement_Num = @identifier
+      LEFT JOIN NFS_DBO.Customer_Address_Table CA WITH(NOLOCK)
+        ON CA.Customer_Id = C.Customer_Id AND CA.Customer_Address_Type_Code = 'CU'
       WHERE C.Customer_Id = @identifier
          OR A.Agreement_Num = @identifier
     `);
