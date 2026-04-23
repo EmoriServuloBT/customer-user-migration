@@ -1,0 +1,143 @@
+{
+  "info": {
+    "name": "Provident CustomerAuth — Local Dev",
+    "_postman_id": "provident-customer-auth-local",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3004",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"Prueba19\",\n  \"password\": \"Customer123$\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Authenticates a user against cognito-local. Fires UserMigration trigger (if user doesn't exist yet) and PostAuthentication trigger on every successful login. Returns AccessToken, IdToken, and RefreshToken."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["register"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"nuevo@usuario.com\",\n  \"password\": \"Password123!\",\n  \"customerId\": \"1234567890123\",\n  \"agreementNumber\": \"9000001234\",\n  \"birthDate\": \"1990-01-01\",\n  \"email\": \"nuevo@usuario.com\",\n  \"termsAccepted\": true,\n  \"privacyAccepted\": true,\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates a new user in Cognito. Requires username, password, and at least customerId or agreementNumber. Profile fields (firstName, lastName, etc.) are populated later by the PostAuthentication trigger from FREUD/Originacion. Returns 201 { username }."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Recovery",
+      "item": [
+        {
+          "name": "Recovery Username",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/recovery-username",
+              "host": ["{{baseUrl}}"],
+              "path": ["recovery-username"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"1234567890123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Finds a user's login username by customerId or agreementNumber. Searches Cognito first, falls back to JWTPROVIDENT. Returns { username, source }."
+          },
+          "response": []
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/change-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["change-password"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"1234567890123\",\n  \"newPassword\": \"NuevaPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Updates a user's password by customerId or agreementNumber. Updates in Cognito if the user exists there, otherwise updates the bcrypt hash in JWTPROVIDENT. Returns { username, source }."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

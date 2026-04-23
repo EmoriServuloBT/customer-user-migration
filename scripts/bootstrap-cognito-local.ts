@@ -24,19 +24,13 @@ const CLIENT_NAME = 'provident-local-app-client';
     PoolName: POOL_NAME,
     AutoVerifiedAttributes: ['email'],
     Schema: [
-      { Name: 'email',                   AttributeDataType: 'String', Mutable: true, Required: false },
-      { Name: 'custom:username',         AttributeDataType: 'String', Mutable: true, Required: false },
+      // Standard attributes (preferred_username, birthdate, given_name, family_name,
+      // phone_number, address, email) exist by default — no need to declare them.
       { Name: 'custom:customerId',       AttributeDataType: 'String', Mutable: true, Required: false },
       { Name: 'custom:agreement_number', AttributeDataType: 'String', Mutable: true, Required: false },
-      { Name: 'custom:birth_date',       AttributeDataType: 'String', Mutable: true, Required: false },
+      { Name: 'custom:rfc',             AttributeDataType: 'String', Mutable: true, Required: false },
       { Name: 'custom:terms_accepted',   AttributeDataType: 'String', Mutable: true, Required: false },
       { Name: 'custom:privacy_accepted', AttributeDataType: 'String', Mutable: true, Required: false },
-      { Name: 'custom:active',           AttributeDataType: 'String', Mutable: true, Required: false },
-      { Name: 'custom:first_name',       AttributeDataType: 'String', Mutable: true, Required: false },
-      { Name: 'custom:last_name',        AttributeDataType: 'String', Mutable: true, Required: false },
-      { Name: 'custom:rfc',              AttributeDataType: 'String', Mutable: true, Required: false },
-      { Name: 'custom:cellphone',        AttributeDataType: 'String', Mutable: true, Required: false },
-      { Name: 'custom:address',          AttributeDataType: 'String', Mutable: true, Required: false },
       { Name: 'custom:customer_status',  AttributeDataType: 'String', Mutable: true, Required: false },
     ],
   }));

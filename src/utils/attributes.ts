@@ -7,13 +7,12 @@ export function buildCognitoAttributes(
   const email = jwtUser.email?.trim() || null;
 
   const attrs: CognitoAttributes = {
-    'custom:username':         jwtUser.usuario,
+    preferred_username:        jwtUser.usuario,
     'custom:customerId':       String(accountData.customerId),
     'custom:agreement_number': String(accountData.agreementNum),
-    'custom:birth_date':       jwtUser.fecNacimiento ?? '',
+    birthdate:                 jwtUser.fecNacimiento ?? '',
     'custom:terms_accepted':   jwtUser.aceptoTermino    ? 'true' : 'false',
     'custom:privacy_accepted': jwtUser.aceptoPrivacidad ? 'true' : 'false',
-    'custom:active':           jwtUser.activo ? 'true' : 'false',
     email_verified:            email ? 'true' : 'false',
   };
 

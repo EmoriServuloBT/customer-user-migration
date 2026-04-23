@@ -78,3 +78,61 @@ export async function validatePassword(
 ): Promise<boolean> {
   return bcrypt.compare(plain, hashed);
 }
+
+export async function findUserByIdentifier(
+  customerId: string | null,
+  agreementNumber: string | null,
+): Promise<JwtUser | null> {
+  if (process.env.NODE_ENV !== 'production' && !process.env.USE_REAL_DB) {
+    return mockUsers.find(u =>
+      (customerId && u.numCliente === customerId) ||
+      (agreementNumber && u.numClienteContrato === agreementNumber),
+    ) ?? null;
+  }
+
+  const db = await getPool();
+  const result = await db
+    .request()
+    .input('customerId',       sql.NVarChar(20), customerId)
+    .input('agreementNumber',  sql.NVarChar(20), agreementNumber)
+    .query<JwtUser>(`
+      SELECT TOP 1
+        id_jwt_usuario,
+        num_cliente_contrato AS numClienteContrato,
+        num_cliente          AS numCliente,
+        usuario,
+        password,
+        fec_nacimiento       AS fecNacimiento,
+        activo,
+        acepto_termino       AS aceptoTermino,
+        acepto_privacidad    AS aceptoPrivacidad,
+        email,
+        nombre,
+        apellido
+      FROM jwt_usuario
+      WHERE (@customerId      IS NOT NULL AND num_cliente            = @customerId)
+         OR (@agreementNumber IS NOT NULL AND num_cliente_contrato   = @agreementNumber)
+    `);
+
+  return result.recordset[0] ?? null;
+}
+
+export async function updatePassword(
+  username: string,
+  newPlainPassword: string,
+): Promise<void> {
+  const hashed = await bcrypt.hash(newPlainPassword, 10);
+
+  if (process.env.NODE_ENV !== 'production' && !process.env.USE_REAL_DB) {
+    const user = mockUsers.find(u => u.usuario === username);
+    if (user) user.password = hashed;
+    return;
+  }
+
+  const db = await getPool();
+  await db
+    .request()
+    .input('usuario',  sql.NVarChar(50),   username)
+    .input('password', sql.NVarChar(1000),  hashed)
+    .query(`UPDATE jwt_usuario SET password = @password WHERE usuario = @usuario`);
+}

@@ -43,11 +43,11 @@ export async function handlePostAuthenticationAuthentication(
   }
 
   maybeUpdate('custom:customerId',      profile.customerId);
-  maybeUpdate('custom:first_name',      profile.firstName);
-  maybeUpdate('custom:last_name',       profile.lastName);
+  maybeUpdate('given_name',             profile.firstName);
+  maybeUpdate('family_name',            profile.lastName);
   maybeUpdate('custom:rfc',             profile.rfc);
-  maybeUpdate('custom:cellphone',       profile.cellphone);
-  maybeUpdate('custom:address',         profile.address);
+  maybeUpdate('phone_number',           profile.cellphone);
+  maybeUpdate('address',                profile.address);
   maybeUpdate('custom:customer_status', profile.customerStatus);
 
   if (profile.email && profile.email !== current['email']) {

@@ -31,12 +31,11 @@ export interface CustomerProfileData {
 }
 
 export interface CognitoAttributes extends Record<string, string> {
-  'custom:username': string;
+  preferred_username: string;
   'custom:customerId': string;
   'custom:agreement_number': string;
-  'custom:birth_date': string;
+  birthdate: string;
   'custom:terms_accepted': string;
   'custom:privacy_accepted': string;
-  'custom:active': string;
   email_verified: string;
 }
