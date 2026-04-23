@@ -5,9 +5,9 @@ import {
   AdminGetUserCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { handler } from './index';
-import { handleRecoveryUsername } from './routes/recoveryUsername';
-import { handleChangePassword } from './routes/changePassword';
-import { handleRegister } from './routes/register';
+import { handleRecoveryUsername } from './lambda-endpoints/recoveryUsername';
+import { handleChangePassword } from './lambda-endpoints/changePassword';
+import { handleRegister } from './lambda-endpoints/register';
 
 const PORT       = parseInt(process.env.HARNESS_PORT || '3004', 10);
 const CLIENT_ID  = process.env.COGNITO_APP_CLIENT_ID!;
