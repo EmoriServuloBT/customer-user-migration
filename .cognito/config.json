@@ -1,0 +1,14 @@
+{
+  "LambdaClient": {
+    "credentials": {
+      "accessKeyId": "local",
+      "secretAccessKey": "local"
+    },
+    "region": "us-east-1",
+    "endpoint": "http://localhost:3004"
+  },
+  "TriggerFunctions": {
+    "UserMigration": "provident-migration",
+    "PostAuthentication": "provident-migration"
+  }
+}

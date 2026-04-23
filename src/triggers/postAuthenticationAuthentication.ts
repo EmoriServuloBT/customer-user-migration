@@ -10,6 +10,7 @@ import type { CustomerProfileData } from '../types';
 
 const cognitoClient = new CognitoIdentityProviderClient({
   region: process.env.AWS_REGION || 'us-east-1',
+  ...(process.env.COGNITO_ENDPOINT && { endpoint: process.env.COGNITO_ENDPOINT }),
 });
 
 export async function handlePostAuthenticationAuthentication(
