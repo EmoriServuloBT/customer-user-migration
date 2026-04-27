@@ -20,18 +20,12 @@ export async function loadEnvFromSecrets(): Promise<void> {
   const stage = process.env.STAGE;
   if (!stage) throw new Error('STAGE env var is required in production');
 
-  const prefix = `${stage}/customer-auth`;
+  const creds = await getSecret(`${stage}/customer-auth/db-credentials`);
 
-  const [jwt, freud, orig] = await Promise.all([
-    getSecret(`${prefix}/jwtprovident-db`),
-    getSecret(`${prefix}/freud-db`),
-    getSecret(`${prefix}/originacion-db`),
-  ]);
-
-  process.env.JWT_DB_USER      = jwt.JWT_DB_USER;
-  process.env.JWT_DB_PASSWORD  = jwt.JWT_DB_PASSWORD;
-  process.env.FREUD_DB_USER    = freud.FREUD_DB_USER;
-  process.env.FREUD_DB_PASSWORD = freud.FREUD_DB_PASSWORD;
-  process.env.ORIG_DB_USER     = orig.ORIG_DB_USER;
-  process.env.ORIG_DB_PASSWORD = orig.ORIG_DB_PASSWORD;
+  process.env.JWT_DB_USER       = creds.JWT_DB_USER;
+  process.env.JWT_DB_PASSWORD   = creds.JWT_DB_PASSWORD;
+  process.env.FREUD_DB_USER     = creds.FREUD_DB_USER;
+  process.env.FREUD_DB_PASSWORD = creds.FREUD_DB_PASSWORD;
+  process.env.ORIG_DB_USER      = creds.ORIG_DB_USER;
+  process.env.ORIG_DB_PASSWORD  = creds.ORIG_DB_PASSWORD;
 }
