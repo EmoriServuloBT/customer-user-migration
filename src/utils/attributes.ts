@@ -14,7 +14,7 @@ export function buildCognitoAttributes(
     birthdate:                 jwtUser.fecNacimiento ?? '',
     'custom:terms_accepted':   jwtUser.aceptoTermino    ? 'true' : 'false',
     'custom:privacy_accepted': jwtUser.aceptoPrivacidad ? 'true' : 'false',
-    email_verified:            email ? 'true' : 'false',
+    email_verified:            'false',
   };
 
   if (email) attrs.email = email;
@@ -24,7 +24,10 @@ export function buildCognitoAttributes(
   if (firstName)                    attrs['given_name']              = firstName;
   if (lastName)                     attrs['family_name']             = lastName;
   if (profileData?.rfc)             attrs['custom:rfc']              = profileData.rfc;
-  if (profileData?.cellphone)       attrs['phone_number']            = profileData.cellphone;
+  if (profileData?.cellphone) {
+    attrs['phone_number']            = profileData.cellphone;
+    attrs['phone_number_verified']   = 'true';
+  }
   if (profileData?.address)         attrs['address']                 = profileData.address;
   if (profileData?.customerStatus)  attrs['custom:customer_status']  = profileData.customerStatus;
 
