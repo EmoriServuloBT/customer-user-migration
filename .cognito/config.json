@@ -10,5 +10,8 @@
   "TriggerFunctions": {
     "UserMigration": "provident-migration",
     "PostAuthentication": "provident-migration"
+  },
+  "UserPoolDefaults": {
+    "UsernameAttributes": []
   }
 }

@@ -6,11 +6,11 @@ import { findCustomerProfile as findInFreud } from '../db/freud';
 import { findCustomerProfile as findInOriginacion } from '../db/originacion';
 import type { AccountFindData, CustomerProfileData } from '../types';
 
-export async function handleUserMigrationAuthentication(
+async function migrateUser(
+  userName: string,
   event: UserMigrationTriggerEvent,
+  skipPasswordCheck: boolean,
 ): Promise<UserMigrationTriggerEvent> {
-  const { userName, request } = event;
-
   // ── Step 1: look up user in jwt_usuario ───────────────────────────────
   const jwtUser = await findUser(userName);
 
@@ -24,28 +24,38 @@ export async function handleUserMigrationAuthentication(
     throw new Error('UserInactive');
   }
 
-  // ── Step 2: validate password with bcrypt ─────────────────────────────
-  const passwordValid = await validatePassword(request.password, jwtUser.password);
-
-  if (!passwordValid) {
-    console.warn(JSON.stringify({ event: 'bad_credentials', userName }));
-    throw new Error('BadCredentials');
-  }
-
-  // ── Step 3: enrich customerId from FREUD / Originacion (best-effort) ──
-  // Runs before resolving accountData so customerId can be used as fallback.
-  let profileData: CustomerProfileData | null = null;
-  if (jwtUser.numClienteContrato) {
-    try {
-      profileData =
-        (await findInFreud(jwtUser.numClienteContrato)) ??
-        (await findInOriginacion(jwtUser.numClienteContrato));
-    } catch (err) {
-      console.warn(JSON.stringify({ event: 'profile_enrichment_failed', err }));
+  // ── Step 2: validate password (only for Authentication flow) ──────────
+  if (!skipPasswordCheck) {
+    const passwordValid = await validatePassword(event.request.password, jwtUser.password);
+    if (!passwordValid) {
+      console.warn(JSON.stringify({ event: 'bad_credentials', userName }));
+      throw new Error('BadCredentials');
     }
   }
 
-  // ── Step 4: resolve account IDs — jwt_usuario first, profile as fallback ─
+  // ── Step 3: enrich from FREUD → Originacion (best-effort, 8-second cap) ──
+  let profileData: CustomerProfileData | null = null;
+  const agreementNum = jwtUser.numClienteContrato;
+  const birthDate    = jwtUser.fecNacimiento?.slice(0, 10) ?? '';
+  if (agreementNum && birthDate) {
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 8_000));
+    profileData = await Promise.race([
+      (async () => {
+        let data: CustomerProfileData | null = null;
+        try { data = await findInFreud(agreementNum, birthDate); }
+        catch (err) { console.warn(JSON.stringify({ event: 'freud_failed', err })); }
+        if (!data) {
+          try { data = await findInOriginacion(agreementNum, birthDate); }
+          catch (err) { console.warn(JSON.stringify({ event: 'originacion_failed', err })); }
+        }
+        return data;
+      })(),
+      timeout,
+    ]);
+    if (!profileData) console.warn(JSON.stringify({ event: 'profile_enrichment_empty', userName }));
+  }
+
+  // ── Step 4: resolve account IDs ───────────────────────────────────────
   const accountData: AccountFindData = {
     idCliente: 0,
     customerId: jwtUser.numCliente || profileData?.customerId || jwtUser.numClienteContrato || '',
@@ -54,14 +64,26 @@ export async function handleUserMigrationAuthentication(
 
   // ── Step 5: build attributes and return to Cognito ────────────────────
   event.response = {
-    userAttributes: buildCognitoAttributes(jwtUser, accountData),
+    userAttributes: buildCognitoAttributes(jwtUser, accountData, profileData),
     finalUserStatus: 'CONFIRMED',
     messageAction: 'SUPPRESS',
     desiredDeliveryMediums: ['EMAIL'],
     forceAliasCreation: false,
   };
 
-  console.log(JSON.stringify({ event: 'migration_success', userName }));
+  console.log(JSON.stringify({ event: 'migration_success', userName, trigger: event.triggerSource }));
 
   return event;
+}
+
+export async function handleUserMigrationAuthentication(
+  event: UserMigrationTriggerEvent,
+): Promise<UserMigrationTriggerEvent> {
+  return migrateUser(event.userName, event, false);
+}
+
+export async function handleUserMigrationForgotPassword(
+  event: UserMigrationTriggerEvent,
+): Promise<UserMigrationTriggerEvent> {
+  return migrateUser(event.userName, event, true);
 }

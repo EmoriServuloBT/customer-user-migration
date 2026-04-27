@@ -6,34 +6,32 @@ import type { PostAuthenticationTriggerEvent } from 'aws-lambda';
 
 import { findCustomerProfile as findInFreud } from '../db/freud';
 import { findCustomerProfile as findInOriginacion } from '../db/originacion';
-import type { CustomerProfileData } from '../types';
 
 const cognitoClient = new CognitoIdentityProviderClient({
   region: process.env.AWS_REGION || 'us-east-1',
   ...(process.env.COGNITO_ENDPOINT && { endpoint: process.env.COGNITO_ENDPOINT }),
 });
 
-export async function handlePostAuthenticationAuthentication(
-  event: PostAuthenticationTriggerEvent,
-): Promise<PostAuthenticationTriggerEvent> {
-  const { userName, userPoolId } = event;
-  const current = event.request.userAttributes;
-
+async function enrichAndUpdate(
+  userPoolId: string,
+  userName: string,
+  current: Record<string, string>,
+): Promise<void> {
   const identifier = current['custom:agreement_number'] || current['custom:customerId'];
-  if (!identifier) return event;
+  const birthDate  = (current['birthdate'] ?? '').slice(0, 10);
+  if (!identifier || !birthDate) return;
 
-  // ── Step 1: fetch profile from FREUD → Originacion (best-effort) ──────
-  let profile: CustomerProfileData | null = null;
-  try {
-    profile = (await findInFreud(identifier)) ?? (await findInOriginacion(identifier));
-  } catch (err) {
-    console.warn(JSON.stringify({ event: 'post_auth_enrichment_failed', userName, err }));
-    return event;
+  let profile = null;
+  try { profile = await findInFreud(identifier, birthDate); }
+  catch (err) { console.warn(JSON.stringify({ event: 'post_auth_freud_failed', userName, err })); }
+
+  if (!profile) {
+    try { profile = await findInOriginacion(identifier, birthDate); }
+    catch (err) { console.warn(JSON.stringify({ event: 'post_auth_originacion_failed', userName, err })); }
   }
 
-  if (!profile) return event;
+  if (!profile) return;
 
-  // ── Step 2: diff — collect only attributes that changed or are missing ─
   const updates: { Name: string; Value: string }[] = [];
 
   function maybeUpdate(attr: string, incoming: string | null | undefined): void {
@@ -55,9 +53,8 @@ export async function handlePostAuthenticationAuthentication(
     updates.push({ Name: 'email_verified', Value: 'true' });
   }
 
-  if (updates.length === 0) return event;
+  if (updates.length === 0) return;
 
-  // ── Step 3: persist changes in Cognito (best-effort — never block login) ─
   try {
     await cognitoClient.send(
       new AdminUpdateUserAttributesCommand({
@@ -66,16 +63,22 @@ export async function handlePostAuthenticationAuthentication(
         UserAttributes: updates,
       }),
     );
-    console.log(
-      JSON.stringify({
-        event:  'post_auth_profile_updated',
-        userName,
-        fields: updates.map(u => u.Name),
-      }),
-    );
+    console.log(JSON.stringify({ event: 'post_auth_profile_updated', userName, fields: updates.map(u => u.Name) }));
   } catch (err) {
     console.warn(JSON.stringify({ event: 'post_auth_cognito_update_failed', userName, err }));
   }
+}
+
+export async function handlePostAuthenticationAuthentication(
+  event: PostAuthenticationTriggerEvent,
+): Promise<PostAuthenticationTriggerEvent> {
+  const timeout = new Promise<void>((resolve) => setTimeout(resolve, 5_000));
+
+  await Promise.race([
+    enrichAndUpdate(event.userPoolId, event.userName, event.request.userAttributes)
+      .catch(err => console.warn(JSON.stringify({ event: 'post_auth_bg_error', userName: event.userName, err }))),
+    timeout,
+  ]);
 
   return event;
 }

@@ -38,4 +38,10 @@ export interface CognitoAttributes extends Record<string, string> {
   'custom:terms_accepted': string;
   'custom:privacy_accepted': string;
   email_verified: string;
+  given_name?: string;
+  family_name?: string;
+  'custom:rfc'?: string;
+  phone_number?: string;
+  address?: string;
+  'custom:customer_status'?: string;
 }

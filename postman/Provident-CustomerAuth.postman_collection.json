@@ -2,18 +2,30 @@
   "info": {
     "name": "Provident CustomerAuth — Local Dev",
     "_postman_id": "provident-customer-auth-local",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Colección local para probar los endpoints de autenticación de Provident.\n\nVariables preconfiguradas — no requieren cambios:\n- **lambdaUrl** → Lambda Endpoints harness (puerto 3005)\n- **cognitoUrl** → cognito-local (puerto 9229)\n- **cognitoClientId** → App Client ID del user pool local"
   },
   "variable": [
     {
-      "key": "baseUrl",
-      "value": "http://localhost:3004",
+      "key": "lambdaUrl",
+      "value": "http://localhost:3005",
+      "type": "string"
+    },
+    {
+      "key": "cognitoUrl",
+      "value": "http://localhost:9229",
+      "type": "string"
+    },
+    {
+      "key": "cognitoClientId",
+      "value": "2bnvuhbgq7r49uer13fufit9k",
       "type": "string"
     }
   ],
   "item": [
     {
-      "name": "Auth",
+      "name": "Lambda Endpoints  →  :3005",
+      "description": "Endpoints del harness lambda-endpoints. Internamente usan credenciales IAM para hablar con Cognito. No exponer el baseUrl al cliente final.",
       "item": [
         {
           "name": "Login",
@@ -26,9 +38,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["login"]
+              "raw": "{{lambdaUrl}}/login",
+              "host": [
+                "{{lambdaUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -39,15 +55,10 @@
                 }
               }
             },
-            "description": "Authenticates a user against cognito-local. Fires UserMigration trigger (if user doesn't exist yet) and PostAuthentication trigger on every successful login. Returns AccessToken, IdToken, and RefreshToken."
+            "description": "Autentica al usuario en Cognito. Si el usuario no existe en Cognito, dispara el trigger UserMigration y lo migra desde JWTPROVIDENT.\n\nRetorna tokens + atributos del usuario en una sola llamada."
           },
           "response": []
-        }
-      ]
-    },
-    {
-      "name": "Users",
-      "item": [
+        },
         {
           "name": "Register",
           "request": {
@@ -59,28 +70,27 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["register"]
+              "raw": "{{lambdaUrl}}/register",
+              "host": [
+                "{{lambdaUrl}}"
+              ],
+              "path": [
+                "register"
+              ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"nuevo@usuario.com\",\n  \"password\": \"Password123!\",\n  \"customerId\": \"1234567890123\",\n  \"agreementNumber\": \"9000001234\",\n  \"birthDate\": \"1990-01-01\",\n  \"email\": \"nuevo@usuario.com\",\n  \"termsAccepted\": true,\n  \"privacyAccepted\": true,\n  \"active\": true\n}",
+              "raw": "{\n  \"username\": \"TestUser1\",\n  \"password\": \"Password123!\",\n  \"customerId\": \"1234567890123\",\n  \"agreementNumber\": \"9000001234\",\n  \"birthDate\": \"1987-04-28\",\n  \"email\": \"test@example.com\",\n  \"termsAccepted\": true,\n  \"privacyAccepted\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Creates a new user in Cognito. Requires username, password, and at least customerId or agreementNumber. Profile fields (firstName, lastName, etc.) are populated later by the PostAuthentication trigger from FREUD/Originacion. Returns 201 { username }."
+            "description": "Crea un nuevo usuario en Cognito con AdminCreateUser + AdminSetUserPassword.\n\nSuprime el email de verificación y setea el password permanente de inmediato.\n\n**Requeridos:** username, password + (customerId o agreementNumber)"
           },
           "response": []
-        }
-      ]
-    },
-    {
-      "name": "Recovery",
-      "item": [
+        },
         {
           "name": "Recovery Username",
           "request": {
@@ -92,20 +102,24 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/recovery-username",
-              "host": ["{{baseUrl}}"],
-              "path": ["recovery-username"]
+              "raw": "{{lambdaUrl}}/recovery-username",
+              "host": [
+                "{{lambdaUrl}}"
+              ],
+              "path": [
+                "recovery-username"
+              ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerId\": \"1234567890123\"\n}",
+              "raw": "{\n  \"customerId\": \"1234567890123\",\n  \"birthDate\": \"1987-04-28\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Finds a user's login username by customerId or agreementNumber. Searches Cognito first, falls back to JWTPROVIDENT. Returns { username, source }."
+            "description": "Recupera el username dado un customerId o agreementNumber. Busca en Cognito primero, luego en JWTPROVIDENT.\n\nRetorna: { username, source: 'cognito' | 'jwtprovident' }"
           },
           "response": []
         },
@@ -120,20 +134,240 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/change-password",
-              "host": ["{{baseUrl}}"],
-              "path": ["change-password"]
+              "raw": "{{lambdaUrl}}/change-password",
+              "host": [
+                "{{lambdaUrl}}"
+              ],
+              "path": [
+                "change-password"
+              ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerId\": \"1234567890123\",\n  \"newPassword\": \"NuevaPassword123!\"\n}",
+              "raw": "{\n  \"customerId\": \"1234567890123\",\n  \"newPassword\": \"NuevoPassword123!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Updates a user's password by customerId or agreementNumber. Updates in Cognito if the user exists there, otherwise updates the bcrypt hash in JWTPROVIDENT. Returns { username, source }."
+            "description": "Cambia el password de un usuario por customerId o agreementNumber.\n\nActualiza en Cognito (AdminSetUserPassword) si el usuario existe ahí, de lo contrario actualiza el hash bcrypt en JWTPROVIDENT."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cognito Directo  →  :9229",
+      "description": "Llamadas directas a cognito-local (equivalente a la API pública de AWS Cognito).\n\nNo requieren credenciales IAM — solo el ClientId del User Pool.",
+      "item": [
+        {
+          "name": "Register (SignUp)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-amz-json-1.1"
+              },
+              {
+                "key": "X-Amz-Target",
+                "value": "AmazonCognitoIdentityProvider.SignUp"
+              }
+            ],
+            "url": {
+              "raw": "{{cognitoUrl}}",
+              "host": [
+                "{{cognitoUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ClientId\": \"{{cognitoClientId}}\",\n  \"Username\": \"Tesygvtr67\",\n  \"Password\": \"Customer1234$\",\n  \"UserAttributes\": [\n    { \"Name\": \"custom:agreement_number\", \"Value\": \"2075002508320\" },\n    { \"Name\": \"birthdate\",               \"Value\": \"1998-02-07\" },\n    { \"Name\": \"email\",                   \"Value\": \"\" },\n    { \"Name\": \"custom:terms_accepted\",   \"Value\": \"true\" },\n    { \"Name\": \"custom:privacy_accepted\", \"Value\": \"true\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Registra un nuevo usuario directamente en Cognito.\n\nEl trigger **PreSignUp** se dispara automáticamente y:\n1. Valida que el contrato/cliente exista en FREUD o Originacion con la fecha de nacimiento\n2. Si no existe → rechaza el registro con error\n3. Si existe → guarda en Cognito: phone_number, given_name, family_name, rfc, address, customerStatus, email\n\nEn dev (cognito-local) el usuario queda confirmado automáticamente (`autoConfirmUser: true`).\nEn producción Cognito envía un OTP por SMS al número de teléfono recuperado de FREUD/Originacion.\n\n**Campos requeridos:**\n- `custom:agreement_number` O `custom:customerId`\n- `birthdate` (YYYY-MM-DD)\n- `custom:terms_accepted` + `custom:privacy_accepted`"
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm Sign Up (verificar OTP)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-amz-json-1.1" },
+              { "key": "X-Amz-Target", "value": "AmazonCognitoIdentityProvider.ConfirmSignUp" }
+            ],
+            "url": {
+              "raw": "{{cognitoUrl}}",
+              "host": ["{{cognitoUrl}}"],
+              "path": [""]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ClientId\": \"{{cognitoClientId}}\",\n  \"Username\": \"Tesygvtr67\",\n  \"ConfirmationCode\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Confirma el registro ingresando el OTP recibido por SMS.\n\nSe llama después de Register (SignUp). Una vez confirmado el usuario puede hacer login.\n\nEn dev (cognito-local) el registro se auto-confirma — este endpoint no es necesario localmente."
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot Password (enviar OTP)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-amz-json-1.1" },
+              { "key": "X-Amz-Target", "value": "AmazonCognitoIdentityProvider.ForgotPassword" }
+            ],
+            "url": {
+              "raw": "{{cognitoUrl}}",
+              "host": ["{{cognitoUrl}}"],
+              "path": [""]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ClientId\": \"{{cognitoClientId}}\",\n  \"Username\": \"Tesygvtr67\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Paso 1 del cambio de contraseña. Cognito envía un OTP por SMS al phone_number guardado en el perfil del usuario.\n\nRequiere el username — obtenerlo primero con POST /recovery-username si el usuario no lo recuerda.\n\nEn dev (cognito-local) el código OTP aparece en los logs del proceso cognito-local."
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm Forgot Password (nuevo password)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-amz-json-1.1" },
+              { "key": "X-Amz-Target", "value": "AmazonCognitoIdentityProvider.ConfirmForgotPassword" }
+            ],
+            "url": {
+              "raw": "{{cognitoUrl}}",
+              "host": ["{{cognitoUrl}}"],
+              "path": [""]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ClientId\": \"{{cognitoClientId}}\",\n  \"Username\": \"Tesygvtr67\",\n  \"ConfirmationCode\": \"123456\",\n  \"Password\": \"NuevoPassword123$\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Paso 2 del cambio de contraseña. Confirma el OTP recibido por SMS y establece el nuevo password.\n\nSi el código es correcto Cognito actualiza el password inmediatamente — no se necesita ningún endpoint Lambda."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (InitiateAuth)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-amz-json-1.1"
+              },
+              {
+                "key": "X-Amz-Target",
+                "value": "AmazonCognitoIdentityProvider.InitiateAuth"
+              }
+            ],
+            "url": {
+              "raw": "{{cognitoUrl}}",
+              "host": [
+                "{{cognitoUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"AuthFlow\": \"USER_PASSWORD_AUTH\",\n  \"ClientId\": \"{{cognitoClientId}}\",\n  \"AuthParameters\": {\n    \"USERNAME\": \"TestUser1\",\n    \"PASSWORD\": \"Password123!\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Autentica directamente en Cognito sin pasar por la Lambda.\n\nEl IdToken retornado ya contiene todos los atributos custom del usuario en su payload (base64url) — no se necesita una segunda llamada."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-amz-json-1.1"
+              },
+              {
+                "key": "X-Amz-Target",
+                "value": "AmazonCognitoIdentityProvider.InitiateAuth"
+              }
+            ],
+            "url": {
+              "raw": "{{cognitoUrl}}",
+              "host": [
+                "{{cognitoUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"AuthFlow\": \"REFRESH_TOKEN_AUTH\",\n  \"ClientId\": \"{{cognitoClientId}}\",\n  \"AuthParameters\": {\n    \"REFRESH_TOKEN\": \"<pega aquí el refreshToken del Login>\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Renueva el AccessToken e IdToken usando el RefreshToken obtenido en el Login.\n\nEl RefreshToken no se renueva — tiene vida más larga (30 días en producción)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get User (atributos)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-amz-json-1.1"
+              },
+              {
+                "key": "X-Amz-Target",
+                "value": "AmazonCognitoIdentityProvider.GetUser"
+              }
+            ],
+            "url": {
+              "raw": "{{cognitoUrl}}",
+              "host": [
+                "{{cognitoUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"AccessToken\": \"<pega aquí el accessToken del Login>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Obtiene los atributos del usuario autenticado usando su AccessToken.\n\nNota: Esta llamada es opcional — el IdToken del Login ya contiene todos los atributos custom en su payload."
           },
           "response": []
         }

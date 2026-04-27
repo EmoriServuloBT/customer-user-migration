@@ -17,10 +17,15 @@ async function getSecret(name: string): Promise<Record<string, string>> {
 export async function loadEnvFromSecrets(): Promise<void> {
   if (process.env.NODE_ENV !== 'production') return;
 
+  const stage = process.env.STAGE;
+  if (!stage) throw new Error('STAGE env var is required in production');
+
+  const prefix = `${stage}/customer-auth`;
+
   const [jwt, freud, orig] = await Promise.all([
-    getSecret('customer-auth/jwtprovident-db'),
-    getSecret('customer-auth/freud-db'),
-    getSecret('customer-auth/originacion-db'),
+    getSecret(`${prefix}/jwtprovident-db`),
+    getSecret(`${prefix}/freud-db`),
+    getSecret(`${prefix}/originacion-db`),
   ]);
 
   process.env.JWT_DB_USER      = jwt.JWT_DB_USER;

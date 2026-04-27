@@ -22,7 +22,6 @@ const CLIENT_NAME = 'provident-local-app-client';
   // ── 1. Create User Pool ────────────────────────────────────────────────
   const poolRes = await client.send(new CreateUserPoolCommand({
     PoolName: POOL_NAME,
-    AutoVerifiedAttributes: ['email'],
     Schema: [
       // Standard attributes (preferred_username, birthdate, given_name, family_name,
       // phone_number, address, email) exist by default — no need to declare them.
@@ -53,10 +52,12 @@ const CLIENT_NAME = 'provident-local-app-client';
   const APP_CLIENT_ID = clientRes.UserPoolClient!.ClientId!;
   console.log(`App Client created: ${APP_CLIENT_ID}`);
 
-  // ── 3. Attach Lambda triggers ──────────────────────────────────────────
+  // ── 3. Attach Lambda triggers + SMS verification ──────────────────────
   await client.send(new UpdateUserPoolCommand({
     UserPoolId: USER_POOL_ID,
+    AutoVerifiedAttributes: ['phone_number'],
     LambdaConfig: {
+      PreSignUp:          'provident-migration',
       UserMigration:      'provident-migration',
       PostAuthentication: 'provident-migration',
     },

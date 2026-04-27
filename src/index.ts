@@ -2,13 +2,14 @@ if (process.env.NODE_ENV !== 'production') {
   require('dotenv').config();
 }
 
-import type { UserMigrationTriggerEvent, PostAuthenticationTriggerEvent } from 'aws-lambda';
+import type { UserMigrationTriggerEvent, PostAuthenticationTriggerEvent, PreSignUpTriggerEvent } from 'aws-lambda';
 
 import { loadEnvFromSecrets } from './utils/secrets';
-import { handleUserMigrationAuthentication } from './triggers/userMigrationAuthentication';
+import { handleUserMigrationAuthentication, handleUserMigrationForgotPassword } from './triggers/userMigrationAuthentication';
 import { handlePostAuthenticationAuthentication } from './triggers/postAuthenticationAuthentication';
+import { handlePreSignUpSignUp }                from './triggers/preSignUpAuthentication';
 
-type CognitoTriggerEvent = UserMigrationTriggerEvent | PostAuthenticationTriggerEvent;
+type CognitoTriggerEvent = UserMigrationTriggerEvent | PostAuthenticationTriggerEvent | PreSignUpTriggerEvent;
 
 const initPromise = loadEnvFromSecrets();
 
@@ -25,8 +26,14 @@ export const handler = async (
     case 'UserMigration_Authentication':
       return handleUserMigrationAuthentication(event as UserMigrationTriggerEvent);
 
+    case 'UserMigration_ForgotPassword':
+      return handleUserMigrationForgotPassword(event as UserMigrationTriggerEvent);
+
     case 'PostAuthentication_Authentication':
       return handlePostAuthenticationAuthentication(event as PostAuthenticationTriggerEvent);
+
+    case 'PreSignUp_SignUp':
+      return handlePreSignUpSignUp(event as PreSignUpTriggerEvent);
 
     // Add new triggers here — one case per triggerSource
 
