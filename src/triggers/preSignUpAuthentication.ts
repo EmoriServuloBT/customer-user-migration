@@ -57,7 +57,10 @@ export async function handlePreSignUpSignUp(
   updates.push({ Name: 'preferred_username', Value: userName });
 
   const phone = profile.cellphone ? toE164Mexico(profile.cellphone.trim()) : null;
-  if (phone)                    updates.push({ Name: 'phone_number',           Value: phone });
+  if (phone) {
+    updates.push({ Name: 'phone_number',          Value: phone });
+    updates.push({ Name: 'phone_number_verified', Value: 'true' });
+  }
   if (profile.customerId)       updates.push({ Name: 'custom:customerId',      Value: String(profile.customerId) });
   if (profile.firstName)        updates.push({ Name: 'given_name',             Value: profile.firstName });
   if (profile.lastName)         updates.push({ Name: 'family_name',            Value: profile.lastName });

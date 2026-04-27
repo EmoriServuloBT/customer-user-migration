@@ -42,6 +42,7 @@ export interface CognitoAttributes extends Record<string, string> {
   family_name?: string;
   'custom:rfc'?: string;
   phone_number?: string;
+  phone_number_verified?: string;
   address?: string;
   'custom:customer_status'?: string;
 }
